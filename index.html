@@ -1,0 +1,982 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Systems Map — A Political Economy Where Humans and Nature Thrive in Balance</title>
+<style>
+  :root {
+    --corp: #E67E22;       /* orange — corporate/economic */
+    --pol:  #8E44AD;       /* purple — political/regulatory */
+    --eco:  #27AE60;       /* green — ecological */
+    --soc:  #2980B9;       /* blue — social/human */
+    --pos:  #2ECC71;       /* green — positive polarity */
+    --neg:  #E74C3C;       /* red — negative polarity */
+    --R:    #6A1B9A;       /* reinforcing loops (purple) */
+    --B:    #1A237E;       /* balancing loops (navy) */
+    --bg:   #FAFAF7;
+    --ink:  #2C3E50;
+  }
+  html, body { margin: 0; padding: 0; height: 100vh; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, sans-serif; background: var(--bg); color: var(--ink); overflow: hidden; }
+  body { display: flex; flex-direction: column; }
+  #header { padding: 14px 20px 0; border-bottom: 1px solid #e3e3dd; background: #fff; flex: 0 0 auto; }
+  #header h1 { margin: 0 0 4px; font-size: 18px; }
+  #header .north-star { font-size: 14px; color: #555; font-style: italic; margin-bottom: 2px; }
+  #sidebar { width: 260px; padding: 14px; overflow-y: auto; border-right: 1px solid #e3e3dd; background: #fff; font-size: 12px; }
+  #sidebar h2 { font-size: 13px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: 0.5px; color: #666; }
+  #sidebar h2:first-child { margin-top: 0; }
+  .legend-row { display: flex; align-items: center; margin-bottom: 4px; gap: 8px; }
+  .swatch { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+  .swatch.circle { border-radius: 50%; }
+  .swatch.dashed { border: 1.5px dashed #555; background: #fff; }
+  .swatch.thick  { border: 3px solid #555; background: #fff; }
+  .loop-row { margin-bottom: 6px; }
+  .loop-badge { display: inline-block; width: 24px; height: 24px; border-radius: 50%; color: white; text-align: center; line-height: 24px; font-weight: bold; font-size: 11px; margin-right: 8px; vertical-align: middle; }
+  .loop-badge.R { background: var(--R); }
+  .loop-badge.B { background: var(--B); }
+  #map-area { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
+  svg { width: 100%; height: 100%; cursor: grab; }
+  svg:active { cursor: grabbing; }
+  .node rect, .node circle { stroke-width: 2px; cursor: pointer; }
+  .node text { font-size: 11px; font-weight: 600; pointer-events: none; text-anchor: middle; fill: #fff; }
+  .node.variable text { fill: #fff; }
+  .node.stock rect { stroke-width: 3.5px; }
+  .node.flow  rect { stroke-dasharray: 5 3; }
+  .link { fill: none; stroke-width: 1.8px; opacity: 0.75; }
+  .link.pos { stroke: var(--pos); }
+  .link.neg { stroke: var(--neg); }
+  .polarity-label { font-size: 14px; font-weight: bold; text-anchor: middle; dominant-baseline: central; }
+  .polarity-label.pos { fill: var(--pos); }
+  .polarity-label.neg { fill: var(--neg); }
+  .loop-label { font-size: 14px; font-weight: bold; fill: white; text-anchor: middle; dominant-baseline: central; }
+  .tooltip { position: absolute; background: rgba(44, 62, 80, 0.95); color: #fff; padding: 8px 10px; border-radius: 5px; font-size: 12px; pointer-events: none; max-width: 240px; line-height: 1.4; box-shadow: 0 2px 8px rgba(0,0,0,0.25); }
+  #controls { position: absolute; top: 10px; right: 10px; display: flex; gap: 6px; flex-wrap: wrap; max-width: 320px; justify-content: flex-end; }
+  #controls button { background: #fff; border: 1px solid #ccc; padding: 6px 10px; border-radius: 4px; cursor: pointer; font-size: 12px; }
+  #controls button:hover { background: #f0f0f0; }
+  #controls button.off { background: #eceae3; color: #888; }
+
+  /* Leverage points + archetypes on map */
+  .lp-marker circle { fill: #F9A825; stroke: #fff; stroke-width: 2.5px; filter: drop-shadow(0 1px 2px rgba(0,0,0,0.25)); }
+  .lp-marker text   { fill: #fff; font-size: 11px; font-weight: 800; text-anchor: middle; dominant-baseline: central; pointer-events: none; }
+  .archetype-label rect { fill: rgba(69, 90, 100, 0.92); stroke: #263238; stroke-width: 1px; rx: 4px; filter: drop-shadow(0 2px 4px rgba(0,0,0,0.25)); }
+  .archetype-label text { fill: #fff; font-size: 12px; font-weight: 700; text-anchor: middle; dominant-baseline: central; pointer-events: none; letter-spacing: 0.3px; }
+  .archetype-label .arch-sub { font-size: 10px; font-weight: 500; fill: #cfd8dc; letter-spacing: 0; }
+  .archetype-hull { fill: rgba(69, 90, 100, 0.06); stroke: #455A64; stroke-width: 1.5px; stroke-dasharray: 6 4; pointer-events: none; }
+  .link.dimmed { opacity: 0.1; }
+  .node.dimmed { opacity: 0.25; }
+  .polarity-label.dimmed { opacity: 0.15; }
+
+  /* Tabs */
+  #tabs { margin-top: 10px; display: flex; gap: 2px; border-bottom: 1px solid #ccc; }
+  .tab { background: #ece9e0; border: 1px solid #ccc; border-bottom: none; padding: 8px 16px; cursor: pointer; font-size: 13px; border-radius: 5px 5px 0 0; color: #555; }
+  .tab.active { background: #fff; color: var(--ink); font-weight: 600; position: relative; top: 1px; }
+  .tab:hover:not(.active) { background: #e0ddd2; }
+  .view { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+  .view.hidden { display: none; }
+  #map-view { flex-direction: row; }
+
+  /* Reflection view */
+  #reflection-view { overflow-y: auto; padding: 24px 32px; background: #fff; }
+  #reflection-view h2 { font-size: 18px; margin: 26px 0 6px; color: var(--ink); border-bottom: 2px solid #eceae3; padding-bottom: 4px; max-width: 860px; }
+  #reflection-view h2:first-child { margin-top: 0; }
+  #reflection-view .intro { font-size: 13px; color: #555; font-style: italic; margin-bottom: 18px; max-width: 860px; }
+  #reflection-view ul.reflection, #reflection-view ul.analysis { max-width: 860px; padding-left: 22px; font-size: 14px; line-height: 1.6; color: var(--ink); }
+  #reflection-view ul.reflection li, #reflection-view ul.analysis li { margin-bottom: 14px; }
+  #reflection-view ul.reflection li::marker { color: var(--R); }
+  #reflection-view ul.analysis li::marker { color: var(--pol); }
+  #reflection-view .lp-tag { display: inline-block; background: #F9A825; color: #fff; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 10px; margin-right: 8px; vertical-align: middle; }
+  #reflection-view .arch-tag { display: inline-block; background: #455A64; color: #fff; font-weight: 600; font-size: 11px; padding: 2px 8px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+  #reflection-view .opp-tag { display: inline-block; background: var(--R); color: #fff; font-weight: 700; font-size: 11px; padding: 2px 8px; border-radius: 3px; margin-right: 8px; vertical-align: middle; }
+  #reflection-view .node-ref { font-family: "SF Mono", Menlo, monospace; font-size: 12px; background: #eceae3; padding: 1px 5px; border-radius: 3px; color: #555; }
+
+  /* Stakeholders table */
+  #stakeholders-view { overflow-y: auto; padding: 20px 24px; background: #fff; }
+  #stakeholders-view .intro { font-size: 13px; color: #555; margin-bottom: 16px; max-width: 920px; line-height: 1.5; }
+  #stakeholders-view .intro strong { color: var(--ink); }
+  table.stakeholders { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+  table.stakeholders th { background: #2c3e50; color: white; padding: 10px 12px; text-align: left; font-weight: 600; position: sticky; top: 0; z-index: 1; }
+  table.stakeholders td { padding: 12px; border-bottom: 1px solid #e3e3dd; vertical-align: top; }
+  table.stakeholders tr:hover { background: #f8f8f4; }
+  .cat-pill { display: inline-block; padding: 2px 10px; border-radius: 10px; color: white; font-size: 11px; font-weight: 600; white-space: nowrap; }
+  .cat-pill.corp { background: var(--corp); }
+  .cat-pill.pol  { background: var(--pol); }
+  .cat-pill.eco  { background: var(--eco); }
+  .cat-pill.soc  { background: var(--soc); }
+  .stakeholder-name { font-weight: 600; color: var(--ink); }
+  .stakeholder-desc { font-size: 11.5px; color: #666; margin-top: 3px; font-style: italic; }
+  .outcome-list { margin: 0; padding-left: 16px; }
+  .outcome-list li { margin-bottom: 3px; }
+  .node-chip { display: inline-block; background: #eceae3; padding: 2px 6px; border-radius: 3px; font-size: 10.5px; margin: 2px 3px 2px 0; font-family: "SF Mono", Menlo, monospace; color: #555; }
+</style>
+</head>
+<body>
+<div id="header">
+  <h1>Systems Map — Draft v1</h1>
+  <div class="north-star">North Star: A political economy in which humans and nature thrive in balance.</div>
+  <div id="tabs">
+    <button class="tab active" data-view="map-view">Systems Map</button>
+    <button class="tab" data-view="stakeholders-view">Stakeholders &amp; Desired Outcomes</button>
+    <button class="tab" data-view="reflection-view">Analysis &amp; Reflection</button>
+  </div>
+</div>
+<div id="map-view" class="view">
+  <div id="sidebar">
+    <h2>Node Categories</h2>
+    <div class="legend-row"><span class="swatch" style="background: var(--corp);"></span>Corporate / Economic</div>
+    <div class="legend-row"><span class="swatch" style="background: var(--pol);"></span>Political / Regulatory</div>
+    <div class="legend-row"><span class="swatch" style="background: var(--eco);"></span>Ecological</div>
+    <div class="legend-row"><span class="swatch" style="background: var(--soc);"></span>Social / Human</div>
+
+    <h2>Node Types</h2>
+    <div class="legend-row"><span class="swatch circle"></span>Variable</div>
+    <div class="legend-row"><span class="swatch thick"></span>Stock (accumulation)</div>
+    <div class="legend-row"><span class="swatch dashed"></span>Flow (rate)</div>
+
+    <h2>Link Polarity</h2>
+    <div class="legend-row"><span class="swatch" style="background: var(--pos);"></span><b>+</b>&nbsp;Same direction (cause ↑ → effect ↑)</div>
+    <div class="legend-row"><span class="swatch" style="background: var(--neg);"></span><b>−</b>&nbsp;Opposite (cause ↑ → effect ↓)</div>
+
+    <h2>Feedback Loops</h2>
+    <div class="loop-row"><span class="loop-badge R">R1</span>Growth Engine</div>
+    <div class="loop-row"><span class="loop-badge R">R2</span>Political Capture</div>
+    <div class="loop-row"><span class="loop-badge R">R3</span>Consumerism</div>
+    <div class="loop-row"><span class="loop-badge B">B1</span>Climate Awareness Response</div>
+    <div class="loop-row"><span class="loop-badge B">B2</span>Ecosystem Depletion Limits</div>
+    <div class="loop-row"><span class="loop-badge B">B4</span>Financial Climate Risk</div>
+    <div class="loop-row"><span class="loop-badge R">R4</span>Ecosystem Climate Spiral</div>
+    <div class="loop-row"><span class="loop-badge R">R5</span>Materialistic Culture</div>
+
+    <h2>Leverage Points</h2>
+    <div class="loop-row"><span class="loop-badge" style="background:#F9A825;">1</span>Paradigm — materialistic culture</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#F9A825;">2</span>Goal — growth vs. wellbeing</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#F9A825;">3</span>Rules — lobbying &amp; subsidies</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#F9A825;">4</span>Info flows — science &amp; media</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#F9A825;">5</span>Feedback — finance / insurance</div>
+
+    <h2>Archetypes</h2>
+    <div class="loop-row"><span class="loop-badge" style="background:#455A64;font-size:9px;">A1</span>Tragedy of the Commons</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#455A64;font-size:9px;">A2</span>Limits to Success</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#455A64;font-size:9px;">A3</span>Shifting the Burden</div>
+    <div class="loop-row"><span class="loop-badge" style="background:#455A64;font-size:9px;">A4</span>Success to the Successful</div>
+
+    <h2>Interactions</h2>
+    <div>Scroll to zoom · drag background to pan · drag nodes to rearrange · hover a node to highlight its connections.</div>
+  </div>
+  <div id="map-area">
+    <div id="controls">
+      <button id="reset">Reset view</button>
+      <button id="toggle-loops">Hide loop labels</button>
+      <button id="toggle-lp" class="active-toggle">Hide leverage points</button>
+      <button id="toggle-arch" class="active-toggle">Hide archetypes</button>
+    </div>
+    <svg id="map"></svg>
+  </div>
+</div>
+<div id="stakeholders-view" class="view hidden">
+  <div class="intro">
+    <strong>Stakeholders and their desired outcomes in a political economy oriented toward humans-and-nature thriving in balance.</strong><br>
+    Each stakeholder's "desired outcomes" express <em>their version of thriving</em>. Note where outcomes align with the North Star, where they compete, and where they flatly contradict it — those contradictions are where leverage lives. The <code>Nodes in map</code> column shows which systems-map nodes primarily represent each stakeholder's agency or interests.
+  </div>
+  <table class="stakeholders" id="stakeholders-table">
+    <thead>
+      <tr>
+        <th style="width: 22%;">Stakeholder</th>
+        <th style="width: 10%;">Category</th>
+        <th style="width: 38%;">Desired outcomes</th>
+        <th style="width: 30%;">Nodes in map</th>
+      </tr>
+    </thead>
+    <tbody></tbody>
+  </table>
+</div>
+<div id="reflection-view" class="view hidden">
+  <h2>Leverage Points</h2>
+  <div class="intro">Five leverage points spanning Donella Meadows' ladder, from shallowest (information / feedback) to deepest (paradigm / goal). The corresponding nodes are highlighted on the map with amber <span class="lp-tag" style="padding:1px 6px;">LP#</span> badges.</div>
+  <ul class="analysis">
+    <li><span class="lp-tag">LP1</span><strong>Paradigm</strong> (Meadows #2) — <span class="node-ref">materialistic_culture</span>. The cultural story that "more stuff = more wellbeing" powers the R5 loop and ultimately underwrites R1 and R3. Shifting the paradigm toward humans-and-nature-in-balance is the deepest lever.</li>
+    <li><span class="lp-tag">LP2</span><strong>Goal of the system</strong> (Meadows #3) — <span class="node-ref">growth</span>. The political economy is implicitly aimed at GDP maximization. Re-aiming the goal toward wellbeing, doughnut economics, or planetary boundaries rewrites what every downstream loop is for.</li>
+    <li><span class="lp-tag">LP3</span><strong>Rules of the system</strong> (Meadows #5) — <span class="node-ref">lobbying</span>, <span class="node-ref">deregulation</span>. Campaign-finance rules, lobbying disclosure, and fossil-fuel subsidies govern R2 Political Capture. Changing these rules weakens the capture loop without requiring a paradigm shift.</li>
+    <li><span class="lp-tag">LP4</span><strong>Information flows</strong> (Meadows #6) — <span class="node-ref">science</span>, <span class="node-ref">media</span>. B1 Climate Awareness Response runs on these channels. Independent public-interest media and protected science speed the feedback from emissions to policy.</li>
+    <li><span class="lp-tag">LP5</span><strong>Strength of negative feedback</strong> (Meadows #8) — <span class="node-ref">finance</span>. B4 Financial Climate Risk is a real but weak balancing loop today. Mandatory climate disclosure, insurance repricing, and central-bank stress tests strengthen it — turning capital markets from accelerator into brake.</li>
+  </ul>
+
+  <h2>Archetypes</h2>
+  <div class="intro">Four systems archetypes (Kim &amp; Lannon) visible in the map. Each archetype is a lens that reveals different leverage.</div>
+  <ul class="analysis">
+    <li><span class="arch-tag">A1</span><strong>Tragedy of the Commons</strong> — The atmosphere and biosphere are the commons. Many independent actors rationally run R1 (extraction → profits → more extraction); the cumulative result overwhelms B2 and triggers R4. Effective solutions never lie at the individual level — they require an overarching governance of the commons.</li>
+    <li><span class="arch-tag">A2</span><strong>Limits to Success</strong> — R1 is the growing action. B2 Ecosystem Depletion Limits and R4 Ecosystem Climate Spiral are the limiting actions. The more "successful" the growth economy gets, the faster it erodes the biophysical capacity that growth depends on. The North Star is a direct response to this archetype.</li>
+    <li><span class="arch-tag">A3</span><strong>Shifting the Burden (Addiction variant)</strong> — Climate symptoms cry out for fixes. Symptomatic solutions (offsets, EVs-without-consumption-change, geoengineering hype, recycling) relieve pressure on B1 without touching the fundamental driver — the R1/R2/R3/R5 growth-capture-consumerism stack. Worse, these fixes are now wrapped into corporate marketing (R3), so the system has become addicted to its own symptomatic solution.</li>
+    <li><span class="arch-tag">A4</span><strong>Success to the Successful</strong> — R2 Political Capture is this archetype almost verbatim. Fossil incumbents' early head start compounds via subsidies, permits, and media access, starving renewables and nature-based solutions of comparable resources. Breaking the dynamic requires a goal that defines success above both players.</li>
+  </ul>
+
+  <h2>Opportunities for Change</h2>
+  <div class="intro">Three interventions, deliberately chosen at different depths of the Meadows ladder. Each one cites the leverage point it targets and the archetype it addresses, using the Kim &amp; Lannon intervention vocabulary (break a link, add a link, shorten a delay, strengthen a feedback).</div>
+  <ul class="analysis">
+    <li><span class="opp-tag">O1</span><strong>Break R2 — Campaign finance reform + end fossil subsidies.</strong> Targets <span class="lp-tag">LP3</span> Rules. Addresses <span class="arch-tag">A4</span> Success to the Successful. Structural move: <em>break a link</em> in the <span class="node-ref">corp_profits → lobbying → political_capture → deregulation</span> chain. Removes the subsidy advantage that lets incumbents out-compete climate solutions on un-level terms.</li>
+    <li><span class="opp-tag">O2</span><strong>Strengthen B4 — Climate-risk pricing in finance and insurance.</strong> Targets <span class="lp-tag">LP5</span> Negative feedback strength. Addresses <span class="arch-tag">A2</span> Limits to Success by making ecological limits visible inside capital markets. Structural move: <em>strengthen a weak balancing loop</em> and <em>shorten a delay</em>. Two tracks work in parallel: (a) market-driven repricing — insurers are already exiting high-risk geographies, and lenders already discount transition and stranded-asset risk; (b) regulatory standard-setting through executive agencies and international bodies — central-bank climate stress tests, state insurance commissioners, ISSB disclosure standards, and the EU CSRD. Neither track depends on new federal legislation, which is why B4 is the most tractable near-term lever in a politically captured system.</li>
+    <li><span class="opp-tag">O3</span><strong>Re-aim the goal — Wellbeing-economy framework at national/state level.</strong> Targets <span class="lp-tag">LP2</span> Goals (and seeds <span class="lp-tag">LP1</span> Paradigm). Addresses <span class="arch-tag">A1</span> Tragedy of the Commons by installing a governing goal other than growth. Structural move: <em>change what the system is for</em>. Precedents: New Zealand's wellbeing budget, Wales's Well-being of Future Generations Act, Bhutan's GNH.</li>
+  </ul>
+
+  <h2>Reflection</h2>
+  <div class="intro">What mapping this system has surfaced — the structural asymmetries, the overlooked leverage, and the deepest point of change.</div>
+  <ul class="reflection">
+    <li>The positive feedback loops are more immediate, while the balancing loops unfortunately have more delay. Given what we learned last week, the delays in the system will cause large oscillations. In this case, we may see large growth in emissions, reduction of natural capital, and reduction of human wellbeing before the balancing loops catch up.</li>
+    <li>A perhaps under-explored node is finance &amp; capital markets. Insurance companies are apolitical and will price risk realistically, which can cause extraction to fall if capital markets and insurance shrink.</li>
+    <li>Ultimately, the goal of the system — today, economic growth — is the highest leverage point. If we change what the system is for, the rest of the system will shift. However, this is perhaps also the most entrenched element in the entire system.</li>
+  </ul>
+</div>
+<div class="tooltip" id="tooltip" style="opacity: 0; left: -9999px;"></div>
+
+<script src="https://d3js.org/d3.v7.min.js"></script>
+<script>
+/* ---------- DATA ---------- */
+const W = 1600, H = 1050;
+
+// Categories map to colors (set via CSS variables through JS style)
+const CAT_COLOR = {
+  corp: '#E67E22',
+  pol:  '#8E44AD',
+  eco:  '#27AE60',
+  soc:  '#2980B9',
+};
+
+// Nodes — v2 layout: larger canvas; clusters as ecological N, corporate E, political S, social W, climate change center
+const nodes = [
+  // ECOLOGICAL — north cluster
+  { id: 'indigenous_stewardship', label: 'Indigenous\nStewardship', cat: 'soc', type: 'variable', x: 560, y: 80,
+    desc: 'Land-based sovereignty and traditional ecological knowledge. Indigenous peoples steward lands holding roughly 80% of remaining terrestrial biodiversity despite being under 5% of the global population.' },
+  { id: 'natural_capital', label: 'Natural Capital', cat: 'eco', type: 'stock',    x: 340, y: 170,
+    desc: 'Stock of ecosystems, biodiversity, soils, fresh water, forests. Depleted by extraction, regenerates slowly.' },
+  { id: 'ecosystem_health',label: 'Ecosystem Health', cat: 'eco', type: 'variable', x: 770, y: 180,
+    desc: 'Condition of living systems. Declines with climate change and extraction; rises with intact natural capital.' },
+  { id: 'extreme_weather', label: 'Extreme Weather\nEvents', cat: 'eco', type: 'variable', x: 1080, y: 240,
+    desc: 'Floods, fires, hurricanes, droughts, heatwaves. The observable signal of climate change.' },
+
+  // CENTER — climate change stock
+  { id: 'climate_change',  label: 'Climate Change\n(atmospheric CO₂)', cat: 'eco', type: 'stock',    x: 820, y: 480,
+    desc: 'Central stock. Rises with emissions, falls with sequestration. The accumulation at the heart of the crisis.' },
+
+  // CORPORATE / ECONOMIC — east cluster
+  { id: 'extraction',      label: 'Extraction', cat: 'corp', type: 'flow', x: 930, y: 390,
+    desc: 'Flow out of natural capital. Fossil fuels, minerals, timber, fisheries. Feeds economic growth and emissions.' },
+  { id: 'corp_emissions',  label: 'Corporate Emissions', cat: 'corp', type: 'flow', x: 1180, y: 370,
+    desc: 'Flow into the atmospheric CO₂ stock. Determined by extraction, production, and regulatory regime.' },
+  { id: 'growth',          label: 'Economic Growth\n(GDP)', cat: 'corp', type: 'variable', x: 1420, y: 320,
+    desc: 'GDP growth. Dominant metric of economic success. Currently coupled to extraction and emissions.' },
+  { id: 'finance',         label: 'Finance &\nCapital Markets', cat: 'corp', type: 'variable', x: 1550, y: 440,
+    desc: 'Banks, asset managers, insurers, pension funds, VC. Directs capital toward extraction, growth, or transition — a choke point between savings and the real economy.' },
+  { id: 'corp_profits',    label: 'Corporate Profits', cat: 'corp', type: 'variable', x: 1350, y: 550,
+    desc: 'Central corporate incentive. Drives lobbying, advertising, reinvestment in extraction.' },
+  { id: 'advertising',     label: 'Advertising &\nMarketing', cat: 'corp', type: 'variable', x: 1550, y: 620,
+    desc: 'Manufactured demand. Keeps the consumerism loop (R3) spinning.' },
+  { id: 'consumption',     label: 'Consumption', cat: 'corp', type: 'variable', x: 1430, y: 720,
+    desc: 'Household and institutional demand for goods and services. Fueled by advertising, income, growth.' },
+  { id: 'materialistic_culture', label: 'Materialistic\nCulture', cat: 'soc', type: 'variable', x: 1240, y: 830,
+    desc: 'Shared belief system that identity, status, and wellbeing are achieved through acquisition. A paradigm-level driver — it shapes what people think they need and who they think they are. Research (Kasser, Dittmar, others) links materialistic value orientation to lower wellbeing, loneliness, and anxiety.' },
+
+  // POLITICAL / REGULATORY — south cluster
+  { id: 'lobbying',        label: 'Lobbying', cat: 'pol', type: 'variable', x: 1250, y: 930,
+    desc: 'Financial and informational pressure on policymakers. Funded by corporate profits.' },
+  { id: 'deregulation',    label: 'Deregulation', cat: 'pol', type: 'variable', x: 1080, y: 800,
+    desc: 'Removal or weakening of environmental, labor, and financial rules. Lowers corporate costs, raises emissions.' },
+  { id: 'political_capture',label: 'Political Capture', cat: 'pol', type: 'variable', x: 780, y: 950,
+    desc: 'Regulators, legislators, and agencies aligned with regulated-industry interests rather than public interest.' },
+  { id: 'climate_policy',  label: 'Climate Policy', cat: 'pol', type: 'variable', x: 400, y: 910,
+    desc: 'Carbon pricing, emissions standards, clean energy subsidies, land protections, adaptation funding.' },
+
+  // SOCIAL / HUMAN — west cluster
+  { id: 'science',         label: 'Science &\nResearch', cat: 'soc', type: 'variable', x: 100, y: 300,
+    desc: 'Climate science, ecology, economics, social science. Produces the evidence base that can inform public awareness and policy — when it is not defunded or discredited.' },
+  { id: 'human_wellbeing', label: 'Human Wellbeing', cat: 'soc', type: 'variable', x: 80, y: 470,
+    desc: 'Health, agency, meaning, connection, material security. The ultimate social outcome in the North Star.' },
+  { id: 'media',           label: 'Media', cat: 'soc', type: 'variable', x: 500, y: 420,
+    desc: 'News, digital platforms, entertainment. Primary channel for public awareness. Often ad-funded and sometimes corporate-owned, which shapes which climate stories get told.' },
+  { id: 'public_awareness',label: 'Public Awareness', cat: 'soc', type: 'variable', x: 220, y: 600,
+    desc: 'Shared understanding of climate risk, ecological loss, and system drivers. Gated by media and education.' },
+  { id: 'social_movements',label: 'Social Movements', cat: 'soc', type: 'variable', x: 150, y: 770,
+    desc: 'Organized collective action: protest, advocacy, electoral mobilization, just-transition coalitions.' },
+  { id: 'frontline_impacts',label: 'Frontline Community\nImpacts', cat: 'soc', type: 'variable', x: 400, y: 770,
+    desc: 'Disproportionate burden of pollution, extreme weather, and displacement on low-income and BIPOC communities.' },
+];
+
+const nodeById = Object.fromEntries(nodes.map(n => [n.id, n]));
+
+// Links — each has polarity and optional loop membership
+const links = [
+  // R1 — Growth Engine
+  { s: 'growth',       t: 'consumption',   p: '+', loops: ['R1'] },
+  { s: 'consumption',  t: 'corp_profits',  p: '+', loops: ['R1','R3'] },
+  { s: 'corp_profits', t: 'extraction',    p: '+', loops: ['R1'] },
+  { s: 'extraction',   t: 'growth',        p: '+', loops: ['R1'] },
+
+  // R2 — Political Capture
+  { s: 'corp_profits',      t: 'lobbying',           p: '+', loops: ['R2'] },
+  { s: 'lobbying',          t: 'political_capture',  p: '+', loops: ['R2'] },
+  { s: 'political_capture', t: 'deregulation',       p: '+', loops: ['R2'] },
+  { s: 'deregulation',      t: 'corp_profits',       p: '+', loops: ['R2'] },
+
+  // R3 — Consumerism (shares consumption → corp_profits with R1)
+  { s: 'corp_profits', t: 'advertising', p: '+', loops: ['R3'] },
+  { s: 'advertising',  t: 'consumption', p: '+', loops: ['R3'] },
+
+  // Emissions pathway (feeds B1 and B4)
+  { s: 'extraction',     t: 'corp_emissions',  p: '+', loops: ['B4'] },
+  { s: 'deregulation',   t: 'corp_emissions',  p: '+' },
+  { s: 'corp_emissions', t: 'climate_change',  p: '+', loops: ['B1','B4'] },
+
+  // B1 — Climate Awareness Response (shares climate_change → extreme_weather with R4 and B4)
+  { s: 'climate_change',   t: 'extreme_weather',   p: '+', loops: ['B1','R4','B4'] },
+  { s: 'extreme_weather',  t: 'public_awareness',  p: '+', loops: ['B1'] },
+  { s: 'public_awareness', t: 'social_movements',  p: '+', loops: ['B1'] },
+  { s: 'social_movements', t: 'climate_policy',    p: '+', loops: ['B1'] },
+  { s: 'climate_policy',   t: 'corp_emissions',    p: '-', loops: ['B1'] },
+
+  // B2 — Ecosystem Depletion Limits
+  { s: 'extraction',      t: 'natural_capital', p: '-', loops: ['B2'] },
+  { s: 'natural_capital', t: 'extraction',      p: '+', loops: ['B2'] },
+
+  // Cross-links showing broader dynamics
+  { s: 'natural_capital',  t: 'ecosystem_health',  p: '+' },
+  { s: 'climate_change',   t: 'ecosystem_health',  p: '-' },
+  { s: 'ecosystem_health', t: 'human_wellbeing',   p: '+' },
+  { s: 'climate_change',   t: 'frontline_impacts', p: '+' },
+  { s: 'extreme_weather',  t: 'frontline_impacts', p: '+' },
+  { s: 'frontline_impacts',t: 'social_movements',  p: '+' },
+  { s: 'frontline_impacts',t: 'human_wellbeing',   p: '-' },
+  { s: 'consumption',      t: 'corp_emissions',    p: '+' },
+  { s: 'political_capture',t: 'climate_policy',    p: '-' },
+  { s: 'climate_policy',   t: 'deregulation',      p: '-' },
+
+  // Links for newly added stakeholder nodes (v1.1)
+  // Media pathway: ad revenue and ownership shape what the public sees
+  { s: 'advertising',   t: 'media',            p: '+' },
+  { s: 'corp_profits',  t: 'media',            p: '+' },
+  { s: 'media',         t: 'public_awareness', p: '+' },
+
+  // Finance pathway: capital directs growth and extraction
+  { s: 'corp_profits',  t: 'finance',          p: '+' },
+  { s: 'finance',       t: 'extraction',       p: '+', loops: ['B4'] },
+  { s: 'finance',       t: 'growth',           p: '+' },
+
+  // B4 — Financial Climate Risk: extreme weather → insurers/lenders pull back from extractive capital
+  { s: 'extreme_weather', t: 'finance',        p: '-', loops: ['B4'] },
+
+  // Science pathway: evidence informs awareness and policy; political capture suppresses it
+  { s: 'science',           t: 'public_awareness', p: '+' },
+  { s: 'science',           t: 'climate_policy',   p: '+' },
+  { s: 'political_capture', t: 'science',          p: '-' },
+
+  // Indigenous stewardship: protects nature; extractive industry often displaces it
+  { s: 'indigenous_stewardship', t: 'natural_capital',  p: '+' },
+  { s: 'indigenous_stewardship', t: 'ecosystem_health', p: '+' },
+  { s: 'extraction',             t: 'indigenous_stewardship', p: '-' },
+
+  // v1.2 — Ecosystem–climate feedback (R4) and the Materialistic Culture loop (R5)
+  // Extreme weather destroys ecosystems; ecosystems sequester carbon
+  { s: 'extreme_weather',  t: 'natural_capital', p: '-', loops: ['R4'] },
+  { s: 'natural_capital',  t: 'climate_change',  p: '-', loops: ['R4'] },
+
+  // Materialistic culture — paradigm-level reinforcer of consumption
+  { s: 'consumption',           t: 'materialistic_culture', p: '+', loops: ['R5'] },
+  { s: 'materialistic_culture', t: 'consumption',           p: '+', loops: ['R5'] },
+  { s: 'materialistic_culture', t: 'human_wellbeing',       p: '-' },
+];
+
+// Loop metadata: anchor node for placing the loop badge near the loop's centroid
+const loops = [
+  { id: 'R1', kind: 'R', members: ['growth','consumption','corp_profits','extraction'] },
+  { id: 'R2', kind: 'R', members: ['corp_profits','lobbying','political_capture','deregulation'] },
+  { id: 'R3', kind: 'R', members: ['corp_profits','advertising','consumption'] },
+  { id: 'B1', kind: 'B', members: ['corp_emissions','climate_change','extreme_weather','public_awareness','social_movements','climate_policy'] },
+  { id: 'B2', kind: 'B', members: ['extraction','natural_capital'] },
+  { id: 'R4', kind: 'R', members: ['natural_capital','climate_change','extreme_weather'] },
+  { id: 'R5', kind: 'R', members: ['consumption','materialistic_culture'] },
+  { id: 'B4', kind: 'B', members: ['finance','extraction','corp_emissions','climate_change','extreme_weather'] },
+];
+
+/* ---------- RENDERING ---------- */
+const svg = d3.select('#map')
+  .attr('viewBox', `0 0 ${W} ${H}`)
+  .attr('preserveAspectRatio', 'xMidYMid meet');
+
+// Arrow markers (one per polarity color)
+const defs = svg.append('defs');
+['pos','neg'].forEach(cls => {
+  defs.append('marker')
+    .attr('id', `arrow-${cls}`)
+    .attr('viewBox', '0 -5 10 10')
+    .attr('refX', 10)
+    .attr('refY', 0)
+    .attr('markerWidth', 6)
+    .attr('markerHeight', 6)
+    .attr('orient', 'auto')
+    .append('path')
+    .attr('d', 'M0,-5L10,0L0,5')
+    .attr('fill', cls === 'pos' ? '#2ECC71' : '#E74C3C');
+});
+
+const root = svg.append('g').attr('class', 'root');
+
+// Zoom / pan
+const zoom = d3.zoom()
+  .scaleExtent([0.3, 3])
+  .on('zoom', (e) => root.attr('transform', e.transform));
+svg.call(zoom);
+
+document.getElementById('reset').addEventListener('click', () => {
+  svg.transition().duration(500).call(zoom.transform, d3.zoomIdentity);
+});
+
+// Keep references
+links.forEach(l => { l.source = nodeById[l.s]; l.target = nodeById[l.t]; });
+
+// Compute curved paths (offset so reciprocal edges don't overlap)
+function linkPath(d) {
+  const s = d.source, t = d.target;
+  const dx = t.x - s.x, dy = t.y - s.y;
+  const dist = Math.sqrt(dx*dx + dy*dy);
+  // curvature ~ 20% of distance, perpendicular
+  const dr = dist * 2.2;
+  return `M${s.x},${s.y}A${dr},${dr} 0 0,1 ${t.x},${t.y}`;
+}
+
+// Shorten endpoints so arrows don't overlap node body
+function pathWithInsets(d) {
+  const s = d.source, t = d.target;
+  const dx = t.x - s.x, dy = t.y - s.y;
+  const dist = Math.sqrt(dx*dx + dy*dy) || 1;
+  const ux = dx/dist, uy = dy/dist;
+  const sr = nodeRadius(s) + 4;
+  const tr = nodeRadius(t) + 8;
+  const sx = s.x + ux*sr, sy = s.y + uy*sr;
+  const tx = t.x - ux*tr, ty = t.y - uy*tr;
+  const mx = (sx+tx)/2, my = (sy+ty)/2;
+  // perpendicular offset for curve
+  const nx = -uy, ny = ux;
+  const off = 35; // curvature
+  const cx = mx + nx*off, cy = my + ny*off;
+  return { d: `M${sx},${sy}Q${cx},${cy} ${tx},${ty}`, mid: {x: cx, y: cy} };
+}
+
+function nodeRadius(n) {
+  if (n.type === 'stock' || n.type === 'flow') return 55;
+  return 48;
+}
+
+// Draw links
+const linkGroup = root.append('g').attr('class', 'links');
+const linkSel = linkGroup.selectAll('path.link')
+  .data(links)
+  .enter()
+  .append('path')
+  .attr('class', d => `link ${d.p === '+' ? 'pos' : 'neg'}`)
+  .attr('marker-end', d => `url(#arrow-${d.p === '+' ? 'pos' : 'neg'})`)
+  .attr('d', d => pathWithInsets(d).d);
+
+// Polarity labels (+ / −) at midpoint
+const polaritySel = root.append('g').attr('class', 'polarities')
+  .selectAll('g')
+  .data(links)
+  .enter()
+  .append('g');
+
+polaritySel.append('circle')
+  .attr('cx', d => pathWithInsets(d).mid.x)
+  .attr('cy', d => pathWithInsets(d).mid.y)
+  .attr('r', 9)
+  .attr('fill', '#fff')
+  .attr('stroke', d => d.p === '+' ? '#2ECC71' : '#E74C3C')
+  .attr('stroke-width', 1.5);
+
+polaritySel.append('text')
+  .attr('class', d => `polarity-label ${d.p === '+' ? 'pos' : 'neg'}`)
+  .attr('x', d => pathWithInsets(d).mid.x)
+  .attr('y', d => pathWithInsets(d).mid.y + 1)
+  .text(d => d.p);
+
+// Draw nodes
+const nodeGroup = root.append('g').attr('class', 'nodes');
+
+const nodeSel = nodeGroup.selectAll('g.node')
+  .data(nodes, d => d.id)
+  .enter()
+  .append('g')
+  .attr('class', d => `node ${d.type}`)
+  .attr('transform', d => `translate(${d.x},${d.y})`)
+  .call(d3.drag()
+    .on('drag', function(event, d){
+      d.x = event.x; d.y = event.y;
+      d3.select(this).attr('transform', `translate(${d.x},${d.y})`);
+      updatePositions();
+    }));
+
+nodeSel.each(function(d){
+  const g = d3.select(this);
+  const color = CAT_COLOR[d.cat];
+  if (d.type === 'stock') {
+    g.append('rect')
+      .attr('x', -70).attr('y', -32)
+      .attr('width', 140).attr('height', 64)
+      .attr('rx', 4)
+      .attr('fill', color)
+      .attr('stroke', '#2c3e50')
+      .attr('stroke-width', 3.5);
+  } else if (d.type === 'flow') {
+    g.append('rect')
+      .attr('x', -65).attr('y', -26)
+      .attr('width', 130).attr('height', 52)
+      .attr('rx', 12)
+      .attr('fill', color)
+      .attr('stroke', '#2c3e50')
+      .attr('stroke-width', 2)
+      .attr('stroke-dasharray', '5 3');
+  } else {
+    g.append('ellipse')
+      .attr('cx', 0).attr('cy', 0)
+      .attr('rx', 60).attr('ry', 30)
+      .attr('fill', color)
+      .attr('stroke', '#2c3e50')
+      .attr('stroke-width', 2);
+  }
+  // Multi-line labels
+  const lines = d.label.split('\n');
+  const startY = -((lines.length - 1) * 7);
+  lines.forEach((line, i) => {
+    g.append('text').attr('y', startY + i*14).text(line);
+  });
+});
+
+// Loop labels
+const loopGroup = root.append('g').attr('class', 'loops');
+function loopCentroid(loop) {
+  const xs = loop.members.map(id => nodeById[id].x);
+  const ys = loop.members.map(id => nodeById[id].y);
+  return {
+    x: xs.reduce((a,b) => a+b, 0) / xs.length,
+    y: ys.reduce((a,b) => a+b, 0) / ys.length,
+  };
+}
+const loopSel = loopGroup.selectAll('g')
+  .data(loops)
+  .enter()
+  .append('g')
+  .attr('class', 'loop-badge-group')
+  .attr('transform', d => { const c = loopCentroid(d); return `translate(${c.x},${c.y})`; });
+
+loopSel.append('circle')
+  .attr('r', 18)
+  .attr('fill', d => d.kind === 'R' ? '#6A1B9A' : '#1A237E')
+  .attr('stroke', '#fff')
+  .attr('stroke-width', 2);
+
+loopSel.append('text')
+  .attr('class', 'loop-label')
+  .attr('y', 1)
+  .text(d => d.id);
+
+/* ---------- LEVERAGE POINTS ---------- */
+// Each leverage point is anchored to a node, offset slightly so it doesn't cover the label.
+const leveragePoints = [
+  { id: 1, node: 'materialistic_culture', label: 'Paradigm',       dx: 85,  dy: -30 },
+  { id: 2, node: 'growth',                label: 'Goal',            dx: 85,  dy: -30 },
+  { id: 3, node: 'lobbying',              label: 'Rules',           dx: 85,  dy: -30 },
+  { id: 4, node: 'media',                 label: 'Info flows',      dx: 85,  dy: -30 },
+  { id: 5, node: 'finance',               label: 'Feedback',        dx: 85,  dy: -30 },
+];
+const lpGroup = root.append('g').attr('class', 'leverage-points');
+const lpSel = lpGroup.selectAll('g')
+  .data(leveragePoints)
+  .enter()
+  .append('g')
+  .attr('class', 'lp-marker')
+  .attr('transform', d => {
+    const n = nodeById[d.node];
+    return `translate(${n.x + d.dx},${n.y + d.dy})`;
+  });
+lpSel.append('circle').attr('r', 15);
+lpSel.append('text').attr('y', 1).text(d => 'LP' + d.id);
+lpSel.append('title').text(d => `LP${d.id} — ${d.label} (anchored on ${d.node})`);
+
+/* ---------- ARCHETYPE ANNOTATIONS ---------- */
+// Each archetype is shown as a labeled callout sitting near its cluster,
+// with a dashed convex hull around the relevant node cluster.
+const archetypes = [
+  {
+    id: 'A1',
+    name: 'Tragedy of the Commons',
+    sub: 'atmosphere as commons',
+    members: ['extraction','corp_emissions','climate_change','extreme_weather','natural_capital'],
+    labelX: 720, labelY: 320,
+  },
+  {
+    id: 'A2',
+    name: 'Limits to Success',
+    sub: 'growth hits ecological limits',
+    members: ['growth','consumption','extraction','natural_capital','climate_change'],
+    labelX: 1480, labelY: 230,
+  },
+  {
+    id: 'A3',
+    name: 'Shifting the Burden',
+    sub: 'symptomatic vs fundamental solutions',
+    members: ['climate_change','extreme_weather','public_awareness','social_movements','climate_policy','corp_emissions','advertising','consumption'],
+    labelX: 260, labelY: 490,
+  },
+  {
+    id: 'A4',
+    name: 'Success to the Successful',
+    sub: 'incumbents capture rules',
+    members: ['corp_profits','lobbying','political_capture','deregulation'],
+    labelX: 1050, labelY: 990,
+  },
+];
+
+// Convex hull helper for drawing a shaded region around a cluster of nodes
+function convexHull(points){
+  if (points.length < 3) return points;
+  const pts = points.slice().sort((a,b)=> a[0]===b[0] ? a[1]-b[1] : a[0]-b[0]);
+  const cross = (O,A,B) => (A[0]-O[0])*(B[1]-O[1]) - (A[1]-O[1])*(B[0]-O[0]);
+  const lower = [];
+  for (const p of pts){ while(lower.length>=2 && cross(lower[lower.length-2], lower[lower.length-1], p)<=0) lower.pop(); lower.push(p); }
+  const upper = [];
+  for (let i=pts.length-1; i>=0; i--){ const p = pts[i]; while(upper.length>=2 && cross(upper[upper.length-2], upper[upper.length-1], p)<=0) upper.pop(); upper.push(p); }
+  upper.pop(); lower.pop();
+  return lower.concat(upper);
+}
+
+// Hulls go in a background group (behind links & nodes); labels go in a foreground group.
+const archHullGroup = root.insert('g', ':first-child').attr('class', 'archetype-hulls');
+const archGroup = root.append('g').attr('class', 'archetypes');
+archHullGroup.selectAll('path.archetype-hull')
+  .data(archetypes)
+  .enter()
+  .append('path')
+  .attr('class', 'archetype-hull')
+  .attr('d', d => {
+    const pts = d.members.map(id => [nodeById[id].x, nodeById[id].y]);
+    const hull = convexHull(pts);
+    // Expand hull by padding around its centroid
+    const cx = hull.reduce((s,p)=>s+p[0],0)/hull.length;
+    const cy = hull.reduce((s,p)=>s+p[1],0)/hull.length;
+    const pad = 72;
+    const padded = hull.map(p => {
+      const vx = p[0]-cx, vy = p[1]-cy;
+      const len = Math.hypot(vx,vy) || 1;
+      return [p[0] + vx/len*pad, p[1] + vy/len*pad];
+    });
+    return 'M' + padded.map(p => p.join(',')).join('L') + 'Z';
+  });
+
+const archLabelSel = archGroup.selectAll('g.archetype-label')
+  .data(archetypes)
+  .enter()
+  .append('g')
+  .attr('class', 'archetype-label')
+  .attr('transform', d => `translate(${d.labelX},${d.labelY})`);
+archLabelSel.append('rect')
+  .attr('x', -95).attr('y', -22).attr('width', 190).attr('height', 44)
+  .attr('rx', 4);
+archLabelSel.append('text').attr('y', -5).text(d => `${d.id} · ${d.name}`);
+archLabelSel.append('text').attr('class', 'arch-sub').attr('y', 12).text(d => d.sub);
+
+/* ---------- INTERACTIONS ---------- */
+const tooltip = d3.select('#tooltip');
+
+nodeSel.on('mouseover', function(event, d){
+  const connected = new Set([d.id]);
+  links.forEach(l => {
+    if (l.s === d.id) connected.add(l.t);
+    if (l.t === d.id) connected.add(l.s);
+  });
+  nodeSel.classed('dimmed', n => !connected.has(n.id));
+  linkSel.classed('dimmed', l => l.s !== d.id && l.t !== d.id);
+  polaritySel.classed('dimmed', l => l.s !== d.id && l.t !== d.id);
+
+  tooltip
+    .style('opacity', 1)
+    .html(`<b>${d.label.replace(/\n/g,' ')}</b><br>${d.desc}`)
+    .style('left', (event.pageX + 15) + 'px')
+    .style('top',  (event.pageY + 15) + 'px');
+}).on('mousemove', function(event){
+  tooltip
+    .style('left', (event.pageX + 15) + 'px')
+    .style('top',  (event.pageY + 15) + 'px');
+}).on('mouseout', function(){
+  nodeSel.classed('dimmed', false);
+  linkSel.classed('dimmed', false);
+  polaritySel.classed('dimmed', false);
+  tooltip.style('opacity', 0).style('left','-9999px');
+});
+
+linkSel.on('mouseover', function(event, d){
+  const loopTxt = d.loops && d.loops.length ? `<br><b>Part of:</b> ${d.loops.join(', ')}` : '';
+  tooltip
+    .style('opacity', 1)
+    .html(`<b>${nodeById[d.s].label.replace(/\n/g,' ')} → ${nodeById[d.t].label.replace(/\n/g,' ')}</b><br>Polarity: <b>${d.p}</b> (${d.p==='+' ? 'same direction' : 'opposite direction'})${loopTxt}`)
+    .style('left', (event.pageX + 15) + 'px')
+    .style('top',  (event.pageY + 15) + 'px');
+}).on('mousemove', function(event){
+  tooltip
+    .style('left', (event.pageX + 15) + 'px')
+    .style('top',  (event.pageY + 15) + 'px');
+}).on('mouseout', function(){
+  tooltip.style('opacity', 0).style('left','-9999px');
+});
+
+/* ---------- RECOMPUTE ON DRAG ---------- */
+function updatePositions() {
+  linkSel.attr('d', d => pathWithInsets(d).d);
+  polaritySel.selectAll('circle')
+    .attr('cx', d => pathWithInsets(d).mid.x)
+    .attr('cy', d => pathWithInsets(d).mid.y);
+  polaritySel.selectAll('text')
+    .attr('x', d => pathWithInsets(d).mid.x)
+    .attr('y', d => pathWithInsets(d).mid.y + 1);
+  loopSel.attr('transform', d => { const c = loopCentroid(d); return `translate(${c.x},${c.y})`; });
+  lpSel.attr('transform', d => {
+    const n = nodeById[d.node];
+    return `translate(${n.x + d.dx},${n.y + d.dy})`;
+  });
+  archHullGroup.selectAll('path.archetype-hull').attr('d', d => {
+    const pts = d.members.map(id => [nodeById[id].x, nodeById[id].y]);
+    const hull = convexHull(pts);
+    const cx = hull.reduce((s,p)=>s+p[0],0)/hull.length;
+    const cy = hull.reduce((s,p)=>s+p[1],0)/hull.length;
+    const pad = 72;
+    const padded = hull.map(p => {
+      const vx = p[0]-cx, vy = p[1]-cy;
+      const len = Math.hypot(vx,vy) || 1;
+      return [p[0] + vx/len*pad, p[1] + vy/len*pad];
+    });
+    return 'M' + padded.map(p => p.join(',')).join('L') + 'Z';
+  });
+}
+
+/* ---------- TOGGLE LOOPS ---------- */
+let loopsVisible = true;
+document.getElementById('toggle-loops').addEventListener('click', function(){
+  loopsVisible = !loopsVisible;
+  loopGroup.style('display', loopsVisible ? null : 'none');
+  this.textContent = loopsVisible ? 'Hide loop labels' : 'Show loop labels';
+});
+
+let lpVisible = true;
+document.getElementById('toggle-lp').addEventListener('click', function(){
+  lpVisible = !lpVisible;
+  lpGroup.style('display', lpVisible ? null : 'none');
+  this.textContent = lpVisible ? 'Hide leverage points' : 'Show leverage points';
+  this.classList.toggle('off', !lpVisible);
+});
+
+let archVisible = true;
+document.getElementById('toggle-arch').addEventListener('click', function(){
+  archVisible = !archVisible;
+  const disp = archVisible ? null : 'none';
+  archGroup.style('display', disp);
+  archHullGroup.style('display', disp);
+  this.textContent = archVisible ? 'Hide archetypes' : 'Show archetypes';
+  this.classList.toggle('off', !archVisible);
+});
+
+/* ---------- STAKEHOLDERS ---------- */
+const stakeholders = [
+  {
+    name: 'Fossil Fuel & Extractive Corporations',
+    cat: 'corp',
+    desc: 'Oil, gas, coal, mining, and industrial agriculture firms whose revenue depends on extraction.',
+    outcomes: [
+      'Maximize profits and shareholder returns',
+      'Secure access to reserves and permits',
+      'Minimize regulatory costs and carbon pricing',
+      'Preserve social license to operate',
+      'Slow transition to non-extractive alternatives',
+    ],
+    nodes: ['corp_profits','corp_emissions','extraction','lobbying','deregulation'],
+  },
+  {
+    name: 'Non-Fossil Corporations',
+    cat: 'corp',
+    desc: 'Large firms in tech, retail, manufacturing, services — indirectly dependent on fossil energy and extractive supply chains.',
+    outcomes: [
+      'Profitable growth and market share',
+      'Predictable regulation and stable input costs',
+      'Strong, growing consumer demand',
+      'Insulation from climate and supply-chain disruption',
+    ],
+    nodes: ['corp_profits','growth','consumption','advertising'],
+  },
+  {
+    name: 'Financial Institutions & Investors',
+    cat: 'corp',
+    desc: 'Banks, asset managers, insurers, pension funds, private equity — the capital backbone of the political economy.',
+    outcomes: [
+      'Risk-adjusted returns and liquidity',
+      'Expanding assets under management',
+      'Quarterly earnings that meet or beat guidance',
+      'Insulation from stranded-asset and climate-transition risk',
+    ],
+    nodes: ['corp_profits','growth','extraction','finance'],
+  },
+  {
+    name: 'Workers & Labor',
+    cat: 'corp',
+    desc: 'Employees across sectors, including extractive-industry workers and communities economically tied to fossil fuels.',
+    outcomes: [
+      'Living wages and job security',
+      'Safe conditions and dignity',
+      'Meaningful work and representation',
+      'Just transition support if sectors decline',
+    ],
+    nodes: ['consumption','growth','human_wellbeing'],
+  },
+  {
+    name: 'Consumers & Households',
+    cat: 'soc',
+    desc: 'People purchasing goods, services, energy. Their aggregate choices drive demand.',
+    outcomes: [
+      'Affordability, convenience, quality, reliability',
+      'Material comfort and cultural identity',
+      'Health, safety, sense of agency',
+      'Clean air, water, food',
+    ],
+    nodes: ['consumption','advertising','human_wellbeing'],
+  },
+  {
+    name: 'Elected Officials',
+    cat: 'pol',
+    desc: 'Legislators, executives, mayors, governors at every level of government.',
+    outcomes: [
+      'Re-election and donor satisfaction',
+      'Constituent support and visible wins',
+      'Legacy and political capital',
+      'Avoid blame for economic disruption',
+    ],
+    nodes: ['lobbying','political_capture','deregulation','climate_policy'],
+  },
+  {
+    name: 'Regulatory Agencies',
+    cat: 'pol',
+    desc: 'EPA, SEC, state energy commissions, international bodies like the UNFCCC and IPCC.',
+    outcomes: [
+      'Institutional capacity and technical credibility',
+      'Consistent, enforceable rules',
+      'Public trust and resistance to capture',
+      'Coordinated international action',
+    ],
+    nodes: ['climate_policy','political_capture','deregulation'],
+  },
+  {
+    name: 'Frontline Communities',
+    cat: 'soc',
+    desc: 'Low-income, BIPOC, and climate-vulnerable communities bearing disproportionate pollution and climate harm.',
+    outcomes: [
+      'Safety from pollution and extreme weather',
+      'Adaptation resources and relocation support',
+      'Voice in decisions that affect them',
+      'Reparative and procedural justice',
+    ],
+    nodes: ['frontline_impacts','extreme_weather','social_movements','human_wellbeing'],
+  },
+  {
+    name: 'Indigenous Peoples',
+    cat: 'soc',
+    desc: 'Sovereign nations and communities with land-based knowledge and multi-generational stewardship traditions.',
+    outcomes: [
+      'Sovereignty and land rights',
+      'Free, prior, and informed consent',
+      'Cultural and linguistic continuity',
+      'Recognition of traditional ecological knowledge',
+    ],
+    nodes: ['indigenous_stewardship','natural_capital','ecosystem_health','social_movements'],
+  },
+  {
+    name: 'Youth & Future Generations',
+    cat: 'soc',
+    desc: 'People who will inherit the climate and biosphere that current political-economic choices produce.',
+    outcomes: [
+      'A habitable planet and intact biosphere',
+      'Intergenerational economic opportunity',
+      'Meaningful agency in current decisions',
+      'Freedom from inherited ecological debt',
+    ],
+    nodes: ['human_wellbeing','climate_change','ecosystem_health'],
+  },
+  {
+    name: 'Civil Society & Social Movements',
+    cat: 'soc',
+    desc: 'NGOs, advocacy organizations, grassroots and labor coalitions, environmental justice groups.',
+    outcomes: [
+      'Public opinion and policy aligned with mission',
+      'Commons and vulnerable groups protected',
+      'Sustainable funding for mission',
+      'Coalition power across constituencies',
+    ],
+    nodes: ['social_movements','public_awareness','climate_policy'],
+  },
+  {
+    name: 'Media',
+    cat: 'soc',
+    desc: 'Legacy journalism, digital platforms, social media. Attention economy often ad-funded.',
+    outcomes: [
+      'Audience attention and engagement',
+      'Revenue (frequently advertising-driven)',
+      'Credibility and editorial independence',
+      'Coverage that resonates and is shareable',
+    ],
+    nodes: ['media','public_awareness','advertising'],
+  },
+  {
+    name: 'Scientists & Academia',
+    cat: 'soc',
+    desc: 'Climate scientists, economists, ecologists, and research institutions generating evidence.',
+    outcomes: [
+      'Accurate findings translated into action',
+      'Sustained research funding and independence',
+      'Academic credibility and peer recognition',
+      'Influence on policy and public understanding',
+    ],
+    nodes: ['science','public_awareness','climate_policy','ecosystem_health'],
+  },
+  {
+    name: 'Ecosystems & Non-Human Nature',
+    cat: 'eco',
+    desc: 'Forests, oceans, watersheds, soils, species. Non-human stakeholders in a stewardship framing — they have interests even if they cannot speak for them.',
+    outcomes: [
+      'Ecological integrity and regeneration',
+      'Biodiversity and habitat continuity',
+      'Freedom from degradation and pollution',
+      'Space for natural processes and succession',
+    ],
+    nodes: ['natural_capital','ecosystem_health','climate_change'],
+  },
+];
+
+const CAT_LABEL = { corp: 'Corporate', pol: 'Political', eco: 'Ecological', soc: 'Social' };
+
+function renderStakeholders() {
+  const tbody = document.querySelector('#stakeholders-table tbody');
+  tbody.innerHTML = stakeholders.map(s => `
+    <tr>
+      <td>
+        <div class="stakeholder-name">${s.name}</div>
+        <div class="stakeholder-desc">${s.desc}</div>
+      </td>
+      <td><span class="cat-pill ${s.cat}">${CAT_LABEL[s.cat]}</span></td>
+      <td><ul class="outcome-list">${s.outcomes.map(o => `<li>${o}</li>`).join('')}</ul></td>
+      <td>${s.nodes.map(n => `<span class="node-chip">${n}</span>`).join('')}</td>
+    </tr>
+  `).join('');
+}
+renderStakeholders();
+
+/* ---------- TAB SWITCHING ---------- */
+document.querySelectorAll('.tab').forEach(btn => {
+  btn.addEventListener('click', () => {
+    document.querySelectorAll('.tab').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+    document.querySelectorAll('.view').forEach(v => v.classList.add('hidden'));
+    document.getElementById(btn.dataset.view).classList.remove('hidden');
+  });
+});
+</script>
+</body>
+</html>
